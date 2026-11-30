@@ -7326,8 +7326,9 @@ function ceCalcCpm(){
     else { if(inl) inl.style.display='none'; }
   } else {
     custo=parseMoney(document.getElementById('ceCusto'));
-    pts=parsePts(document.getElementById('ceTotalMilhasAnual'));
-    if(!pts){ document.querySelectorAll('.cep-pts').forEach(r=>{ pts+=parsePts(r); }); }
+    const rowElsCe=[...document.querySelectorAll('.cep-pts')];
+    if(rowElsCe.length>0){ rowElsCe.forEach(r=>{ pts+=parsePts(r); }); }
+    else { pts=parsePts(document.getElementById('ceTotalMilhasAnual')); }
     const inl=document.getElementById('ceCpmInlineAnualEdit');
     const val=document.getElementById('ceCpmValAnualEdit');
     if(custo>0&&pts>0){ if(val) val.textContent='R$ '+fmtBRL(custo/(pts/1000)); if(inl) inl.style.display='block'; }
@@ -7366,12 +7367,12 @@ function cSalvarEdicao(){
   p.fidelidade=parseInt(document.getElementById('ceFidelidade').value)||0;
   if(p.modalidade==='mensal'){
     const custo=parseMoney(document.getElementById('ceCustoMensal')); const pts=parsePts(document.getElementById('ceMilhasMes'));
-    if(custo) p.custoMensal=custo; if(pts){ p.milhasMes=pts; cMovimentos.filter(m=>m.planoId===p.id&&m.status==='pendente').forEach(m=>m.pts=pts); } if(custo&&pts) p.cpm=custo/(pts/1000);
+    if(custo) p.custoMensal=custo; if(pts){ p.milhasMes=pts; cMovimentos.filter(m=>m.planoId===p.id&&m.status!=='cancelado').forEach(m=>m.pts=pts); } if(custo&&pts) p.cpm=custo/(pts/1000);
   } else {
     const custo=parseMoney(document.getElementById('ceCusto')); const milhasTotal=parsePts(document.getElementById('ceTotalMilhasAnual')); const meses=parseInt(document.getElementById('ceMeses').value)||0;
     if(custo) p.custoTotal=custo; if(meses) p.totalMeses=meses;
     const rows=[...document.querySelectorAll('.cep-pts')];
-    if(rows.length){ let totalPts=0; rows.forEach(r=>{ totalPts+=parsePts(r); }); if(totalPts) p.totalMilhas=totalPts; const movsPend=cMovimentos.filter(m=>m.planoId===p.id&&m.status==='pendente'); rows.forEach((r,i)=>{ const pend=movsPend.find(m=>m.mes===i+1); if(pend) pend.pts=parsePts(r)||pend.pts; }); if(custo&&totalPts) p.cpm=custo/(totalPts/1000); } else if(milhasTotal){ p.totalMilhas=milhasTotal; if(custo) p.cpm=custo/(milhasTotal/1000); }
+    if(rows.length){ let totalPts=0; rows.forEach(r=>{ totalPts+=parsePts(r); }); if(totalPts) p.totalMilhas=totalPts; const movsActivos=cMovimentos.filter(m=>m.planoId===p.id&&m.status!=='cancelado'); rows.forEach((r,i)=>{ const mov=movsActivos.find(m=>m.mes===i+1); if(mov) mov.pts=parsePts(r)||mov.pts; }); if(custo&&totalPts) p.cpm=custo/(totalPts/1000); } else if(milhasTotal){ p.totalMilhas=milhasTotal; if(custo) p.cpm=custo/(milhasTotal/1000); }
   }
   const pdfFile=document.getElementById('cePdf').files[0]||null; const pdfNomeCustom=document.getElementById('cePdfNome').value.trim()||null;
   if(pdfFile){ const pdfNomeFinal=pdfNomeCustom||pdfFile.name; p.pdfNome=pdfNomeFinal; const r=new FileReader(); r.onload=e=>cSalvarPdf(p.id,e.target.result,pdfNomeFinal); r.readAsDataURL(pdfFile); }
