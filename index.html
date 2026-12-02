@@ -6976,8 +6976,10 @@ function cRenderExtrato(){
   const kpiArea=document.getElementById('cKpiArea');
 
   // Movimentos do Clube (cMovimentos) + movimentos gerais de assinatura sem vínculo a plano do Clube
+  // _dbMovId nunca é setado em cMovimentos, mas entradas criadas por cCriarMovSistema têm _clube definido
+  // — essas já estão representadas no cMovimentos e não devem aparecer como "Geral"
   const cMovIds=new Set(cMovimentos.map(m=>m._dbMovId).filter(Boolean));
-  const assinaturasGerais=(db&&db.movements||[]).filter(m=>m.type==='assinatura'&&!cMovIds.has(m.id));
+  const assinaturasGerais=(db&&db.movements||[]).filter(m=>m.type==='assinatura'&&!m._clube&&!cMovIds.has(m.id));
   // Converter movimentos gerais para formato do Clube (readonly)
   const assinaturasConvertidas=assinaturasGerais.map(m=>{
     const prog=db.programs&&db.programs.find(x=>x.id===m.programId);
