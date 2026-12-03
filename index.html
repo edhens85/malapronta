@@ -7165,6 +7165,22 @@ function cCancelarMov(id){
 }
 window.cCancelarMov=cCancelarMov;
 
+function cReverterMov(id){
+  const m=cMovimentos.find(x=>x.id===id); if(!m) return;
+  const prev=m.status;
+  if(prev==='confirmado'){
+    cRemoverMovSistema(id);
+  }
+  m.status='pendente';
+  cRenderExtrato(); cUpdateBadges(); cSalvar();
+  cToast('Revertido para pendente.',3000,()=>{
+    m.status=prev;
+    if(prev==='confirmado') cCriarMovSistema(m);
+    cRenderExtrato(); cUpdateBadges(); cSalvar(); cToast('Revertido.');
+  });
+}
+window.cReverterMov=cReverterMov;
+
 function cConfirmarTodos(){
   const list=cFilterPlano?cMovimentos.filter(m=>m.planoId===cFilterPlano):cMovimentos;
   list.filter(m=>m.status==='pendente'||m.status==='em_revisao').forEach(m=>{ m.status='confirmado'; cCriarMovSistema(m); });
