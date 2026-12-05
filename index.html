@@ -1329,6 +1329,7 @@ body.sidebar-layout .ticker-item{height:100%;align-self:stretch;box-sizing:borde
               <option value="compra_bonificada">Compra bonificada</option>
               <option value="emissao_passagem">Emissão de passagem</option>
               <option value="expiracao">Expiração</option>
+              <option value="hospedagem">Hospedagem</option>
               <option value="resgate">Resgate</option>
               <option value="transferencia_enviada">Transf. enviada</option>
               <option value="transferencia_recebida">Transf. recebida</option>
@@ -7473,9 +7474,10 @@ function renderVencimentos(){
   const today=new Date(); today.setHours(0,0,0,0);
   const progs=db.programs||[];
 
-  // Calcular saldo atual por programa
+  // Calcular saldo atual por programa (exclui movimentos pendentes, igual ao computeRunning)
   const saldos={};
   (db.movements||[]).forEach(m=>{
+    if(m.pendente) return;
     if(!saldos[m.programId]) saldos[m.programId]=0;
     if(typeof MOV_CREDIT!=='undefined'&&MOV_CREDIT.has(m.type)) saldos[m.programId]+=m.points||0;
     else if(typeof MOV_DEBIT!=='undefined'&&MOV_DEBIT.has(m.type)) saldos[m.programId]-=m.points||0;
