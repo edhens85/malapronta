@@ -7265,7 +7265,7 @@ function cAbrirEditModal(planoId){
     document.getElementById('ceTotalMilhasAnual').value=p.totalMilhas?fmtNum(p.totalMilhas):'';
     document.getElementById('ceMeses').value=p.totalMeses||'';
     const movs=cMovimentos.filter(m=>m.planoId===planoId).sort((a,b)=>a.mes-b.mes);
-    if(movs.length){ movs.forEach((m,i)=>{ _cePresetCredits[i]=m.pts; }); }
+    if(movs.length){ movs.forEach(m=>{ _cePresetCredits[m.mes-1]=m.pts; }); }
     ceRebuildRows(false);
   }
   document.getElementById('cePdf').value=''; document.getElementById('cePdfNome').value=p.pdfNome||'';
