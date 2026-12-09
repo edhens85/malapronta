@@ -4661,10 +4661,21 @@ function saveMovement(){
   saveDB();
   closeModal('modalMovement'); render();
 }
+function _clubeRevertIfLinked(movId){
+  // Se o movimento excluído veio do clube, devolve a parcela para "pendente" (evita "Recebido" sem saldo)
+  try{
+    const mv=db.movements.find(m=>m.id===movId);
+    if(mv&&mv._clube&&typeof cMovimentos!=='undefined'){
+      const cm=cMovimentos.find(c=>c.id===mv._clube);
+      if(cm&&cm.status==='confirmado'){ cm.status='pendente'; if(typeof cSalvar==='function') cSalvar(); if(typeof cRenderExtrato==='function') cRenderExtrato(); if(typeof cUpdateBadges==='function') cUpdateBadges(); }
+    }
+  }catch(e){}
+}
 function deleteMovDirect(id, triggerEl){
   const pop = document.getElementById('deletePopover');
   const confirmBtn = document.getElementById('deletePopoverConfirm');
   confirmBtn.onclick = ()=>{
+    _clubeRevertIfLinked(id);
     db.movements = db.movements.filter(m=>m.id!==id);
     saveDB(); render();
     closeDeletePopover();
@@ -4826,6 +4837,7 @@ function updateMovement(){
 }
 function deleteMovement(){
   if(!confirm('Excluir este movimento?')) return;
+  _clubeRevertIfLinked(editMovId);
   db.movements=db.movements.filter(m=>m.id!==editMovId);
   saveDB(); closeModal('modalEditMov'); render();
 }
@@ -7111,6 +7123,8 @@ function cCriarMovSistema(cMov){
   const plano=cPlanos.find(p=>p.id===cMov.planoId); if(!plano) return null;
   const prog=plano.programaId?db.programs.find(p=>p.id===plano.programaId):null;
   if(!prog) return null;
+  const _dup=db.movements.find(m=>m._clube===cMov.id);
+  if(_dup) return _dup.id; // evita duplicar crédito já existente
   const movId=uid();
   const obs='Clube: '+plano.nome+(cMov.total?' ('+cMov.mes+'/'+cMov.total+')':cMov.mes?' (mês '+cMov.mes+')':'');
   // custo proporcional: mensal usa custoMensal; anual divide custoTotal pelo nº de parcelas
