@@ -7423,6 +7423,8 @@ function cSalvarEdicao(){
     else if(p.cpm&&cMov.pts) newVal=(cMov.pts/1000)*p.cpm;
     if(newVal>0&&mov.value!==newVal){ mov.value=newVal; dbDirty=true; }
     if(cMov.pts&&mov.points!==cMov.pts){ mov.points=cMov.pts; dbDirty=true; }
+    // se o programa do plano mudou, move o crédito confirmado para o novo programa
+    if(p.programaId&&mov.programId!==p.programaId&&db.programs.some(x=>x.id===p.programaId)){ mov.programId=p.programaId; dbDirty=true; }
   });
   if(dbDirty){ if(typeof _runningCache!=='undefined') _runningCache.clear(); saveDB(); render(); }
   cRenderPlanos(); cRenderExtrato(); cUpdateBadges(); cSalvar(); cFecharEditModal(); cToast('Assinatura atualizada!');
