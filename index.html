@@ -6455,7 +6455,8 @@ window.cVerificarPrograma=cVerificarPrograma;
 
 // ——— Estado ———
 let cPlanos=[], cMovimentos=[], _cUpgradingFrom=null, _cGid=1;
-function cUid(){ return 'c'+(++_cGid); }
+// sufixo aleatório: o contador é local ao navegador e colidia com _clube já sincronizado de outro aparelho
+function cUid(){ return 'c'+(++_cGid)+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 
 function cSalvar(){
   try{
