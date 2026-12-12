@@ -2758,6 +2758,17 @@ function computeRunning(progId){  if(_runningCache.has(progId)) return _runningC
   return result;
 }
 
+// Versão calculada (saldo/custo) de um movimento bruto de db.movements
+function _movCalculado(m){
+  return computeRunning(m.programId).find(r=>r.id===m.id)||m;
+}
+// CPM vigente quando o débito aconteceu (não o CPM atual do programa)
+function _cpmNaDataDoMov(movId, fallback){
+  const m=db.movements.find(x=>x.id===movId); if(!m) return fallback;
+  const r=_movCalculado(m);
+  return r._resgateCost!=null&&r.points>0 ? (r._resgateCost/r.points)*1000 : fallback;
+}
+
 function computeStats(progId){
   const rows = computeRunning(progId);
   if(!rows.length) return {balance:0,invest:0,cpm:0};
@@ -4776,7 +4787,8 @@ function onEditMovTypeChange(){
     const cpmLbl=document.getElementById('emEmCpmLabel');
     const isAereaEm=(prog&&prog.type==='aerea');
     if(cpmLbl) cpmLbl.textContent='CPM '+(progName||'do programa');
-    document.getElementById('emEmCpm').value = s.cpm>0 ? fmtBRL(s.cpm) : '0,00';
+    const _cpmE=_cpmNaDataDoMov(editMovId, s.cpm);
+    document.getElementById('emEmCpm').value = _cpmE>0 ? fmtBRL(_cpmE) : '0,00';
     calcEmissao('em');
   }
   if(isHosp){
@@ -4785,7 +4797,8 @@ function onEditMovTypeChange(){
     const progName=prog?prog.name:'';
     const cppLbl=document.getElementById('emHospCppLabel');
     if(cppLbl) cppLbl.textContent='CPM '+(progName||'do programa');
-    document.getElementById('emHospCpp').value = s.cpm>0 ? fmtBRL(s.cpm) : '0,00';
+    const _cpmH=_cpmNaDataDoMov(editMovId, s.cpm);
+    document.getElementById('emHospCpp').value = _cpmH>0 ? fmtBRL(_cpmH) : '0,00';
     calcHospedagem('em');
   }
 }
@@ -4809,8 +4822,8 @@ function updateMovement(){
   m._linkName=emLinkName||undefined;
   // recalc resgate cost
   if(MOV_DEBIT.has(type)&&type!=='transferencia_enviada'){
-    const s=computeStats(selProg);
-    m.resgateCost=(pts/1000)*s.cpm;
+    _runningCache.clear();
+    m.resgateCost=_movCalculado(m)._resgateCost;
   } else { m.resgateCost=null; }
   if(isEmissao){
     m.emCpm=parseMoney({value:(document.getElementById('emEmCpm').value||'0').replace(/\./g,'').replace(',','.')});
