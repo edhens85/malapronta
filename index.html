@@ -2568,7 +2568,7 @@ function _migrateDB(opts={}){
         // sincroniza pts do mov com os pts do cMov (pode ter mudado)
         if(cMov.pts && mov.points!==cMov.pts){ mov.points=cMov.pts; dirty=true; }
         // corrige date: mov de clube deve ter data do dia do registro, não do crédito futuro
-        const todayStr=new Date().toISOString().slice(0,10);
+        const todayStr=today();
         if(mov.date && mov.date>todayStr){ mov.date=todayStr; dirty=true; }
         // corrige _ts para garantir ordem por mes
         const tsCorrecto=(mov._ts||0)-((mov._ts||0)%1000)+(cMov.mes||0); if(tsCorrecto!==(mov._ts||0)){ mov._ts=tsCorrecto; dirty=true; }
@@ -5745,7 +5745,8 @@ function exportCSV(){
 //  HELPERS
 // ═══════════════════════════════════════════════
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function today(){ return new Date().toISOString().slice(0,10); }
+// data local (toISOString usa UTC e virava o dia seguinte à noite no Brasil)
+function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
 function fmt(n){ return Math.round(n||0).toLocaleString('pt-BR'); }
 function fmtBRL(n){ return (n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
@@ -6505,7 +6506,7 @@ function cCarregar(){
 }
 
 // ——— Helpers ———
-function cHoje(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function cHoje(){ return today(); }
 function fmtMoney(el){ let v=el.value.replace(/\D/g,''); if(!v){el.value='';return;} const n=parseInt(v)/100; el.value=n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function fmtPts(el){ let v=el.value.replace(/\D/g,''); if(!v){el.value='';return;} el.value=parseInt(v).toLocaleString('pt-BR'); }
 function fmtPtsBlur(el){ /* obsoleto — listener global trata */ cCalcCpm(); }
@@ -7161,8 +7162,7 @@ function cCriarMovSistema(cMov){
   if(plano.modalidade==='mensal'&&plano.custoMensal) value=plano.custoMensal;
   else if(plano.modalidade==='anual'&&plano.custoTotal&&plano.totalMeses) value=plano.custoTotal/plano.totalMeses;
   else if(plano.cpm&&cMov.pts) value=(cMov.pts/1000)*plano.cpm;
-  const today=new Date().toISOString().slice(0,10);
-  db.movements.push({id:movId,programId:prog.id,type:'assinatura',date:today,points:cMov.pts,value,obs,_clube:cMov.id,_ts:Date.now()+(cMov.mes||0)});
+  db.movements.push({id:movId,programId:prog.id,type:'assinatura',date:cHoje(),points:cMov.pts,value,obs,_clube:cMov.id,_ts:Date.now()+(cMov.mes||0)});
   if(typeof saveDB==='function') saveDB();
   if(typeof render==='function') render();
   return movId;
