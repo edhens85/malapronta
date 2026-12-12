@@ -3180,7 +3180,7 @@ function renderMovimentos(){
     : all.map(({m,p})=>{
         const ptsStr = isCredit(m) ? `<span class="pos">+${fmt(m.points)}</span>` : `<span class="neg">-${fmt(m.points)}</span>`;
         const snippet = m.emTrecho||m.emCabine ? [m.emTrecho,m.emCabine].filter(Boolean).join(' · ') : (m.obs||'—');
-        const val = m.type==='transferencia_enviada' ? (m._resgateCost!=null?m._resgateCost:(m.value||0)) : (m.value||0);
+        const val = m.type==='transferencia_enviada' ? (_movCalculado(m)._resgateCost??m.value??0) : (m.value||0);
         const dot = p ? `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${p.color||'#888'};margin-right:5px;vertical-align:middle;flex-shrink:0"></span>` : '';
         return `<tr style="cursor:pointer" onclick="selectProg('${m.programId}');setTimeout(()=>openEditMov('${m.id}'),200)">
           <td style="white-space:nowrap;color:var(--text-muted);font-size:.75rem">${fmtDate(m.date)}</td>
@@ -3229,7 +3229,7 @@ function renderDashSearch(){
           ? `<span class="pos">+${fmt(m.points)}</span>`
           : `<span class="neg">-${fmt(m.points)}</span>`;
         const snippet = m.emTrecho||m.emCabine ? [m.emTrecho,m.emCabine].filter(Boolean).join(' · ') : (m.obs||'—');
-        const val = m.type==='transferencia_enviada' ? (m._resgateCost||m.value||0) : (m.value||0);
+        const val = m.type==='transferencia_enviada' ? (_movCalculado(m)._resgateCost??m.value??0) : (m.value||0);
         const dot = p ? `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${p.color||'#888'};margin-right:5px;vertical-align:middle"></span>` : '';
         return `<tr style="cursor:pointer" onclick="selectProg('${m.programId}');setTimeout(()=>openEditMov('${m.id}'),200)">
           <td style="white-space:nowrap;color:var(--text-muted);font-size:.75rem">${fmtDate(m.date)}</td>
@@ -5715,7 +5715,7 @@ function exportCSV(){
     const p = progMap[m.programId]||{name:'?',type:'?'};
     const isCredit = MOV_CREDIT.has(m.type);
     const pts = isCredit ? (m.points||0) : -(m.points||0);
-    const s = m._movCpm!=null?m._movCpm:0;
+    const s = _movCalculado(m)._movCpm??0;
     const custo = m.type==='emissao_passagem'?(m.resgateCost||0):0;
     return [
       p.name, TYPE_LABELS[p.type]||p.type, m.date||'',
