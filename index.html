@@ -7654,12 +7654,17 @@ function vencTogglePrograma(progId){
 }
 window.vencTogglePrograma=vencTogglePrograma;
 
+// Converte o p.expiry antigo em lote antes de editar, sem perder a data
+function _vencMigrarLotes(p){
+  if(!p.expiries) p.expiries=_vencGetLotes(p).map(l=>({...l}));
+  delete p.expiry;
+}
+
 function vencLoteAdicionar(progId){
   const p=db.programs.find(x=>x.id===progId); if(!p) return;
-  if(!p.expiries) p.expiries=_vencGetLotes(p).filter(l=>l.id!=='legacy');
+  _vencMigrarLotes(p);
   const newId='lote_'+Date.now();
   p.expiries.push({id:newId,pts:0,date:''});
-  if(p.expiry) delete p.expiry; // migrar legacy
   saveDB(); renderVencimentos();
   // manter painel aberto
   window._vencOpen=window._vencOpen||{}; window._vencOpen[progId]=true;
@@ -7671,8 +7676,7 @@ window.vencLoteAdicionar=vencLoteAdicionar;
 
 function vencLoteAtualizar(progId,loteId,campo,valor){
   const p=db.programs.find(x=>x.id===progId); if(!p) return;
-  if(!p.expiries) p.expiries=_vencGetLotes(p).filter(l=>l.id!=='legacy');
-  if(p.expiry) delete p.expiry;
+  _vencMigrarLotes(p);
   const lote=p.expiries.find(l=>l.id===loteId);
   if(!lote) return;
   if(campo==='pts') lote.pts=parseInt(valor)||0;
@@ -7684,8 +7688,7 @@ window.vencLoteAtualizar=vencLoteAtualizar;
 
 function vencLoteRemover(progId,loteId){
   const p=db.programs.find(x=>x.id===progId); if(!p) return;
-  if(!p.expiries) p.expiries=_vencGetLotes(p).filter(l=>l.id!=='legacy');
-  if(p.expiry) delete p.expiry;
+  _vencMigrarLotes(p);
   p.expiries=p.expiries.filter(l=>l.id!==loteId);
   saveDB(); renderVencimentos();
   window._vencOpen=window._vencOpen||{}; window._vencOpen[progId]=true;
