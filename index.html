@@ -3278,12 +3278,13 @@ function renderDashboard(){
 
   // Expiry alerts
   const expiryAlerts = db.programs.filter(p=>{
-    if(!p.expiry) return false;
-    const d = new Date(p.expiry+'T00:00:00');
+    const exp = _expiracaoPrograma(p);
+    if(!exp) return false;
+    const d = new Date(exp+'T00:00:00');
     const diff = Math.round((d-today)/(1000*60*60*24));
     return diff >= 0 && diff <= 90;
   }).map(p=>{
-    const d = new Date(p.expiry+'T00:00:00');
+    const d = new Date(_expiracaoPrograma(p)+'T00:00:00');
     const diff = Math.round((d-today)/(1000*60*60*24));
     return {p, diff};
   }).sort((a,b)=>a.diff-b.diff);
@@ -3298,7 +3299,7 @@ function renderDashboard(){
       const urgent = diff <= 30;
       html += `<div class="dash-alert${urgent?' dash-alert-urgent':''}" onclick="selectProg('${p.id}')">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span><strong>${esc(p.name)}</strong>: milhas vencem em ${diff===0?'hoje':diff===1?'1 dia':`${diff} dias`} (${p.expiry})</span>
+        <span><strong>${esc(p.name)}</strong>: milhas vencem em ${diff===0?'hoje':diff===1?'1 dia':`${diff} dias`} (${_expiracaoPrograma(p)})</span>
       </div>`;
     }
     html += `</div>`;
@@ -3310,8 +3311,9 @@ function renderDashboard(){
     const movCount = db.movements.filter(m=>m.programId===p.id).length;
     // expiry badge
     let expiryBadge = '';
-    if(p.expiry){
-      const d = new Date(p.expiry+'T00:00:00');
+    const _exp = _expiracaoPrograma(p);
+    if(_exp){
+      const d = new Date(_exp+'T00:00:00');
       const diff = Math.round((d-today)/(1000*60*60*24));
       if(diff >= 0 && diff <= 90){
         expiryBadge = `<div style="font-size:.65rem;color:${diff<=30?'var(--red)':'var(--yellow,#e0b03a)'};margin-top:3px;font-weight:600">⏱ Vence em ${diff===0?'hoje':diff===1?'1 dia':diff+' dias'}</div>`;
@@ -4314,9 +4316,17 @@ function deleteProgram(){
 //  MOVEMENT CRUD
 // ═══════════════════════════════════════════════
 // ═══ VENCIMENTOS BADGE ═══
+// Data de vencimento relevante do programa: considera p.expiry (cadastro) e os lotes da aba Vencimentos.
+// Retorna a próxima data futura; se todas já passaram, a mais recente.
+function _expiracaoPrograma(p){
+  const datas=[p.expiry, p.vencimento, ...(p.expiries||[]).map(l=>l.date)].filter(Boolean).sort();
+  if(!datas.length) return null;
+  const hoje=today();
+  return datas.find(d=>d>=hoje)||datas[datas.length-1];
+}
 function checkVencimentosBadge(){
   const today=new Date(); today.setHours(0,0,0,0);
-  const critico=(db.programs||[]).some(p=>p.expiry&&Math.round((new Date(p.expiry+'T00:00:00')-today)/(1000*60*60*24))<=30);
+  const critico=(db.programs||[]).some(p=>{ const d=_expiracaoPrograma(p); return d&&Math.round((new Date(d+'T00:00:00')-today)/(1000*60*60*24))<=30; });
   const icon=document.getElementById('vencTabIcon');
   if(icon) icon.style.color=critico?'var(--red)':'';
   const mIcon=document.getElementById('vencMobileIcon');
@@ -5990,8 +6000,8 @@ function getAlerts(){
   const today=new Date(); today.setHours(0,0,0,0);
   const alerts=[];
   (db.programs||[]).forEach(p=>{
-    if(!p.expiry && !p.vencimento) return;
-    const expiryStr = p.expiry || p.vencimento;
+    const expiryStr = _expiracaoPrograma(p);
+    if(!expiryStr) return;
     const exp=new Date(expiryStr+'T00:00:00');
     if(Number.isNaN(exp.getTime())) return;
     const diff=Math.round((exp-today)/(1000*60*60*24));
