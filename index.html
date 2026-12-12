@@ -6465,6 +6465,10 @@ function cSalvar(){
   }catch(e){}
   if(typeof updateAlertsBadge==='function') updateAlertsBadge();
 }
+// Expõe o estado do clube para o restante do app (movimentos e programas estão fora desta IIFE)
+Object.defineProperty(window,'cPlanos',{get:()=>cPlanos,configurable:true});
+Object.defineProperty(window,'cMovimentos',{get:()=>cMovimentos,configurable:true});
+window.cSalvar=cSalvar;
 function cCarregar(){
   try{
     const p=localStorage.getItem('clube_planos');
@@ -6804,6 +6808,7 @@ function cUpdateBadges(){
   const eb=document.getElementById('cExtratoBadge'); if(eb){eb.textContent=pendentes;eb.style.display=pendentes?'':'none';}
   if(typeof updateAlertsBadge==='function') updateAlertsBadge();
 }
+window.cUpdateBadges=cUpdateBadges;
 window._getClubDueAlerts=function(todayRef){
   const today=new Date(todayRef||new Date()); today.setHours(0,0,0,0);
   const todayMs=today.getTime();
