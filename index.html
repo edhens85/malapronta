@@ -7244,7 +7244,7 @@ function cEncerrarPlano(planoId){
   document.getElementById('cConfirmOverlay').style.display='flex';
 }
 window.cEncerrarPlano=cEncerrarPlano;
-function cFecharConfirm(){ document.getElementById('cConfirmOverlay').style.display='none'; }
+function cFecharConfirm(){ document.getElementById('cConfirmOverlay').style.display='none'; const ok=document.getElementById('cConfirmOk'); ok.textContent='Encerrar'; ok.style.background='var(--red)'; }
 window.cFecharConfirm=cFecharConfirm;
 function cReativarPlano(planoId){ const plano=cPlanos.find(p=>p.id===planoId); if(!plano) return; plano.status='ativo'; delete plano.encerradoEm; cMovimentos.filter(m=>m.planoId===planoId&&m.status==='cancelado').forEach(m=>{ m.status='pendente'; }); cRenderPlanos(); cUpdateBadges(); cSalvar(); cToast('Plano reativado!'); }
 window.cReativarPlano=cReativarPlano;
@@ -7265,20 +7265,11 @@ function cExcluirPlano(planoId){
     cPlanos=cPlanos.filter(p=>p.id!==planoId);
     if(cFilterPlano===planoId) cFilterPlano='';
     try{
-      const req=indexedDB.open('clube_pdfs',1);
-      req.onsuccess=e=>{
-        const db2=e.target.result;
-        if(db2.objectStoreNames.contains('pdfs')){
-          const tx=db2.transaction('pdfs','readwrite');
-          tx.objectStore('pdfs').delete(planoId);
-        }
-      };
+      cAbrirDb(idb=>{ idb.transaction('pdfs','readwrite').objectStore('pdfs').delete(planoId); });
     }catch(e){}
     if(typeof cRemoverAlertasPlano==='function') cRemoverAlertasPlano(planoId);
     cRenderPlanos(); cRenderExtrato(); cUpdateBadges(); cSalvar();
     cToast('Clube excluído permanentemente.');
-    document.getElementById('cConfirmOk').textContent='Confirmar';
-    document.getElementById('cConfirmOk').style.background='';
   };
   document.getElementById('cConfirmOverlay').style.display='flex';
 }
