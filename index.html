@@ -6270,7 +6270,7 @@ async function approveUser(uid, status){
     if(isAdmin) return 'approved';
     try {
       const snap = await window._fbGetDocGeneric('access', user.uid);
-      if(snap && snap.exists()){
+      if(snap && snap.exists){
         return snap.data().status || 'pending';
       } else {
         // Novo usuário: cria doc pending
