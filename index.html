@@ -4671,7 +4671,7 @@ function saveMovement(){
     mov.hospResultado=_hospRes!=null?_hospRes:undefined;
   }
   if(isEmissao){
-    mov.emCpm=parseMoney({value:(document.getElementById('mEmCpm').value||'0').replace(/\./g,'').replace(',','.')});
+    mov.emCpm=parseMoney(document.getElementById('mEmCpm'));
     mov.emTaxas=parseMoney(document.getElementById('mEmTaxas'));
     mov.emMercado=parseMoney(document.getElementById('mEmMercado'));
     mov.emTrecho=document.getElementById('mEmTrecho').value.trim()||undefined;
@@ -4684,6 +4684,8 @@ function saveMovement(){
     mov.emBenef=document.getElementById('mEmBenef').value||'propria';
   }
   db.movements.push(mov);
+  // débito retroativo: custo pelo CPM vigente na data do lançamento, não o atual
+  if(resgateCost!=null){ _runningCache.clear(); mov.resgateCost=_movCalculado(mov)._resgateCost; }
   saveDB();
   closeModal('modalMovement'); render();
 }
@@ -4841,7 +4843,7 @@ function updateMovement(){
     m.resgateCost=_movCalculado(m)._resgateCost;
   } else { m.resgateCost=null; }
   if(isEmissao){
-    m.emCpm=parseMoney({value:(document.getElementById('emEmCpm').value||'0').replace(/\./g,'').replace(',','.')});
+    m.emCpm=parseMoney(document.getElementById('emEmCpm'));
     m.emTaxas=parseMoney(document.getElementById('emEmTaxas'));
     m.emMercado=parseMoney(document.getElementById('emEmMercado'));
     m.emTrecho=document.getElementById('emEmTrecho').value.trim()||undefined;
@@ -5553,7 +5555,7 @@ function renderRelatorios(){
     const sinal=isDebit(m.type)?-1:1;
     const ptsStr=(sinal<0?'− ':'+ ')+fmt(Math.abs(pts));
     const ptsColor=sinal<0?'var(--red)':'var(--green)';
-    const cpm=m.type==='emissao_passagem'?(m.emCpm||0):(m.resgateCost&&pts?(m.resgateCost/(pts/1000)):0);
+    const cpm=m.resgateCost&&pts?(m.resgateCost/(pts/1000)):0;
     const cpmStr=cpm>0?'R$ '+fmtBRL(cpm):'—';
     const valStr=m.value?'R$ '+fmtBRL(m.value):(m.hospValor?'R$ '+fmtBRL(m.hospValor):'—');
     // detalhes extras
