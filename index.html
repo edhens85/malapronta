@@ -142,7 +142,7 @@
     let _snapLastUpdateTime = 0;
     const unsub = firestore.collection('users').doc(uid).onSnapshot(
       snap => {
-        if(!snap.exists() || !snap.data().db || snap.metadata.hasPendingWrites || window._pendingSave) return;
+        if(!snap.exists || !snap.data().db || snap.metadata.hasPendingWrites || window._pendingSave) return;
         if((Date.now()-(_lastSaveTs||0))<30000) return; // guard pós-save
         // Só aceita se o documento no servidor é mais novo que o que já vimos
         const snapTs = snap.updateTime ? snap.updateTime.toMillis() : 0;
@@ -2593,7 +2593,7 @@ async function loadDBFromFirestore(uid){
   try{
     const timeoutPromise = new Promise((_,rej) => setTimeout(()=>rej(new Error('timeout')), 8000));
     const snap = await Promise.race([window._fbGetDoc(uid), timeoutPromise]);
-    if(snap.exists() && snap.data().db){
+    if(snap.exists && snap.data().db){
       const remoteDB = snap.data().db;
       // Mescla: começa com Firebase, adiciona movimentos locais que não estão lá
       db = remoteDB;
@@ -6342,7 +6342,7 @@ async function approveUser(uid, status){
             console.error('REST get error, tentando SDK', e);
             try {
               const snap2 = await window._fbGetDoc(user.uid);
-              if(snap2.exists() && snap2.data().db) db = snap2.data().db;
+              if(snap2.exists && snap2.data().db) db = snap2.data().db;
               else db = _localDB || {programs:[],movements:[],routes:[],airlines:[...CIAS_PRESET],aliancaMap:{}};
             } catch(e2) {
               console.error('SDK get error', e2);
