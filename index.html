@@ -7592,7 +7592,7 @@ function renderVencimentos(){
               data-pid="${p.id}" data-lid="${l.id}" data-field="pts"
               style="width:110px;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:5px;padding:3px 7px;font-size:.75rem;font-family:inherit"
               oninput="vencMascaraMilhar(this)"
-              onblur="vencLoteAtualizar(this.dataset.pid,this.dataset.lid,'pts',this.dataset.raw||'0')">
+              onblur="vencLoteAtualizar(this.dataset.pid,this.dataset.lid,'pts',this.value.replace(/[^0-9]/g,''))">
             <input type="text" readonly placeholder="Data de vencimento" value="${l.date?l.date.split('-').reverse().join('/'):''}"
               data-pid="${p.id}" data-lid="${l.id}" data-isodate="${l.date||''}"
               class="venc-date-input"
@@ -7735,7 +7735,7 @@ function vencInitDatepickers(){
       onChange(sel,dateStr,inst){
         // converter d/m/Y → YYYY-MM-DD
         if(sel[0]){
-          const iso=sel[0].toISOString().slice(0,10);
+          const iso=flatpickr.formatDate(sel[0],'Y-m-d');
           el.dataset.isodate=iso;
           vencLoteAtualizar(el.dataset.pid,el.dataset.lid,'date',iso);
         }
