@@ -2632,6 +2632,7 @@ function _setSyncStatus(s){ // 'ok'|'pending'|'offline'
 }
 let _lastSaveTs = 0; // timestamp do último save local
 let _initialLoadDone = false; // bloqueia onSnapshot antes do carregamento inicial
+let _saveSeq = 0;
 function saveDB(){
   try{ localStorage.setItem('milhas_v3', JSON.stringify(db)); }catch(e){}
   if(window._fbCurrentUid){
@@ -2641,10 +2642,12 @@ function saveDB(){
     clearTimeout(_saveTimer);
     const _saveUid = window._fbCurrentUid;
     const _saveSnap = JSON.stringify(db); // snapshot do db neste momento
+    const _seq = ++_saveSeq;
     (async ()=>{
       try{
         await window._fbSetDoc(_saveUid, { db: JSON.parse(_saveSnap) });
-        _pendingSave = false; window._pendingSave = false;
+        // um save mais novo ainda em voo mantém o estado pendente
+        if(_seq===_saveSeq){ _pendingSave = false; window._pendingSave = false; }
         _lastSaveTs = Date.now();
         _setSyncStatus('ok');
       }catch(e){
@@ -2671,6 +2674,8 @@ const _toFV = (v) => {
   return {nullValue:null};
 };
 function _saveToFirestoreKeepalive(){
+  // só grava se houver save ainda não confirmado: uma aba antiga não pode sobrescrever dados de outro aparelho
+  if(!window._pendingSave) return;
   if(!window._fbCurrentUid||!window._fbLastToken) return;
   try{
     const body = JSON.stringify({fields:{db:_toFV(db)}});
