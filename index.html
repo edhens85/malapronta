@@ -6513,6 +6513,8 @@ function cCarregar(){
 
 // ——— Helpers ———
 function cHoje(){ return today(); }
+// data YYYY-MM-DD limitando o dia ao fim do mês (31/02 não existe)
+function cDataMes(y,m,d){ const ult=new Date(y,m,0).getDate(); return `${y}-${String(m).padStart(2,'0')}-${String(Math.min(d,ult)).padStart(2,'0')}`; }
 function fmtMoney(el){ let v=el.value.replace(/\D/g,''); if(!v){el.value='';return;} const n=parseInt(v)/100; el.value=n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function fmtPts(el){ let v=el.value.replace(/\D/g,''); if(!v){el.value='';return;} el.value=parseInt(v).toLocaleString('pt-BR'); }
 function fmtPtsBlur(el){ /* obsoleto — listener global trata */ cCalcCpm(); }
@@ -6788,7 +6790,7 @@ function cSimularRegistro(){
     const hj=new Date(); const [iy,im,id2]=inicio.split('-').map(Number);
     let mes=1;
     for(let y=iy,m=im;;){
-      const dateStr=`${y}-${String(m).padStart(2,'0')}-${String(id2).padStart(2,'0')}`;
+      const dateStr=cDataMes(y,m,id2);
       novosMovs.push({id:cUid(),planoId,grupoId,date:dateStr,pts,status:'pendente',mes:mes++,total:null});
       if(y>hj.getFullYear()||(y===hj.getFullYear()&&m>=hj.getMonth()+1)) break;
       m++; if(m>12){m=1;y++;}
@@ -6804,7 +6806,7 @@ function cSimularRegistro(){
     const [by,bm,bd]=inicio.split('-').map(Number);
     rows.forEach((r,i)=>{
       const nm=((bm-1+i)%12)+1,ny=by+Math.floor((bm-1+i)/12);
-      const d=`${ny}-${String(nm).padStart(2,'0')}-${String(bd).padStart(2,'0')}`;
+      const d=cDataMes(ny,nm,bd);
       novosMovs.push({id:cUid(),planoId,grupoId,date:d,pts:parsePts(r),status:'pendente',mes:i+1,total:meses});
     });
   }
@@ -7237,7 +7239,7 @@ function cConfirmarTodos(){
   cRenderExtrato(); cUpdateBadges(); cSalvar(); cToast('Todos confirmados!');
 }
 window.cConfirmarTodos=cConfirmarTodos;
-function cAdicionarMesMensal(planoId){ const p=cPlanos.find(x=>x.id===planoId); if(!p) return; const movs=cMovimentos.filter(m=>m.planoId===planoId).sort((a,b)=>b.date.localeCompare(a.date)); const ultimo=movs[0]; if(!ultimo){ cToast('Nenhum mês encontrado.'); return; } const [ly,lm,ld]=ultimo.date.split('-').map(Number); const nm=lm===12?1:lm+1,ny=lm===12?ly+1:ly; const novaData=`${ny}-${String(nm).padStart(2,'0')}-${String(ld).padStart(2,'0')}`; const novoMes=ultimo.mes+1; cMovimentos.push({id:cUid(),planoId,grupoId:ultimo.grupoId,date:novaData,pts:p.milhasMes,status:'pendente',mes:novoMes,total:null}); cRenderPlanos(); cUpdateBadges(); cSalvar(); cToast(`Mês ${novoMes} adicionado.`); }
+function cAdicionarMesMensal(planoId){ const p=cPlanos.find(x=>x.id===planoId); if(!p) return; const movs=cMovimentos.filter(m=>m.planoId===planoId).sort((a,b)=>b.date.localeCompare(a.date)); const ultimo=movs[0]; if(!ultimo){ cToast('Nenhum mês encontrado.'); return; } const [ly,lm,ld]=ultimo.date.split('-').map(Number); const nm=lm===12?1:lm+1,ny=lm===12?ly+1:ly; const novaData=cDataMes(ny,nm,p.inicio?Number(p.inicio.split('-')[2]):ld); const novoMes=ultimo.mes+1; cMovimentos.push({id:cUid(),planoId,grupoId:ultimo.grupoId,date:novaData,pts:p.milhasMes,status:'pendente',mes:novoMes,total:null}); cRenderPlanos(); cUpdateBadges(); cSalvar(); cToast(`Mês ${novoMes} adicionado.`); }
 window.cAdicionarMesMensal=cAdicionarMesMensal;
 
 // ——— Encerrar/Reativar ———
