@@ -4647,7 +4647,7 @@ function saveMovement(){
       : isCompra && (parseInt(document.getElementById('mBonusPct')?.value||'0')||0)>0
         ? (parsePts(document.getElementById('mBonusTotal'))||parsePts(document.getElementById('mPoints')))
         : parsePts(document.getElementById('mPoints'));
-  const val=parseMoney(document.getElementById('mValue'));
+  const val=MOV_HAS_VALUE.has(type)?parseMoney(document.getElementById('mValue')):0;
   const obs=document.getElementById('mObs').value.trim();
   const link=document.getElementById('mLink').value.trim();
   const linkName=document.getElementById('mFileName').textContent.replace('Nenhum arquivo','').trim();
@@ -4829,10 +4829,13 @@ function updateMovement(){
     : isHosp
       ? (parsePts(document.getElementById('emHospPontos'))||0)
       : parsePts(document.getElementById('emPoints'));
+  const date=document.getElementById('emDate').value;
+  if(!date||!pts){alert('Preencha data e '+(isEmissao?'milhas usadas':isHosp?'pontos usados':'pontos')+'.');return;}
   m.type=type;
-  m.date=document.getElementById('emDate').value;
+  m.date=date;
   m.points=pts;
-  m.value=parseMoney(document.getElementById('emValue'));
+  // tipos sem valor não herdam o R$ digitado antes da troca de tipo
+  m.value=MOV_HAS_VALUE.has(type)?parseMoney(document.getElementById('emValue')):0;
   m.obs=document.getElementById('emObs').value.trim();
   m.link=document.getElementById('emLink').value.trim();
   const emLinkName=document.getElementById('emFileName').textContent.replace('Nenhum arquivo','').trim();
@@ -7426,11 +7429,12 @@ window.ceRemoverAnexo=ceRemoverAnexo;
 function cSalvarEdicao(){
   if(!_cEditingId) return;
   const p=cPlanos.find(x=>x.id===_cEditingId); if(!p) return;
+  const nome=document.getElementById('ceNome').value.trim();
+  if(!nome){ alert('Informe o nome do plano.'); return; }
   const ceProgId=document.getElementById('ceClube').value||null;
   p.programaId=ceProgId;
   p.programa=(ceProgId?(db.programs.find(x=>x.id===ceProgId)?.name||''):'');
-  p.nome=document.getElementById('ceNome').value.trim();
-  if(!p.nome){ alert('Informe o nome do plano.'); return; }
+  p.nome=nome;
   p.inicio=document.getElementById('ceDate').value;
   p.fidelidade=parseInt(document.getElementById('ceFidelidade').value)||0;
   if(p.modalidade==='mensal'){
