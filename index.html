@@ -6562,10 +6562,10 @@ document.addEventListener('DOMContentLoaded', function(){
   cRenderPlanos(); cRenderExtrato(); cUpdateBadges();
   // Inicializa datepickers inline de cartão de crédito
   const _cDateEl = document.getElementById('cDate');
-  if(_cDateEl) initDatePicker(_cDateEl, {onChange(d){if(d[0]){_cDateEl.value=flatpickr.formatDate(d[0],'Y-m-d');cRebuildRows();}}});
+  if(_cDateEl) initDatePicker(_cDateEl, {onChange(d){if(d[0]){_cDateEl.value=flatpickr.formatDate(d[0],'Y-m-d');cRebuildRows(false);}}});
   if(_cDateEl && _cDateEl._fp) _cDateEl._fp.setDate(cHoje(), true);
   const _ceDateEl = document.getElementById('ceDate');
-  if(_ceDateEl) initDatePicker(_ceDateEl, {onChange(d){if(d[0]){_ceDateEl.value=flatpickr.formatDate(d[0],'Y-m-d');ceRebuildRows();}}});
+  if(_ceDateEl) initDatePicker(_ceDateEl, {onChange(d){if(d[0]){_ceDateEl.value=flatpickr.formatDate(d[0],'Y-m-d');ceRebuildRows(false);}}});
   cSelectModal('mensal');
   document.getElementById('cConfirmOverlay').addEventListener('click',function(e){ if(e.target===this) cFecharConfirm(); });
   document.getElementById('cEditOverlay').addEventListener('click',function(e){ if(e.target===this) cFecharEditModal(); });
