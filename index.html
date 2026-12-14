@@ -5761,6 +5761,18 @@ function fmtN(n){ return (n||0).toFixed(2).replace('.',','); }
 function fmtDate(s){ if(!s) return '—'; const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; }
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 // ── Utilitário: aplica flatpickr padrão com máscara dd/mm/aaaa ──
+function _parseDataLocal(d){
+  const iso=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(d);
+  if(iso) return new Date(+iso[1],+iso[2]-1,+iso[3]);
+  const br=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d);
+  if(br) return new Date(+br[3],+br[2]-1,+br[1]);
+  return new Date(d);
+}
+// alinha o campo visível do flatpickr ao valor definido por código no input original
+function _dpSync(el){
+  if(!el||!el._fp) return;
+  if(el.value) el._fp.setDate(el.value,false); else el._fp.clear(false);
+}
 function initDatePicker(el, opts){
   if(!el || el._fp) return el && el._fp;
   const fp = flatpickr(el, Object.assign({
@@ -5770,11 +5782,8 @@ function initDatePicker(el, opts){
     appendTo: document.body,
     position:'auto',
     parseDate(d,fmt){
-      if(fmt==='d/m/Y'&&/^\d{2}\/\d{2}\/\d{4}$/.test(d)){
-        const [dd,mm,yyyy]=d.split('/');
-        return new Date(+yyyy,+mm-1,+dd);
-      }
-      return new Date(d);
+      // sempre data local: new Date('AAAA-MM-DD') é UTC e voltava um dia no Brasil
+      return _parseDataLocal(d);
     },
     onReady(_,__,fp){
       fp.calendarContainer.style.zIndex='10000';
@@ -5847,15 +5856,12 @@ function openModal(id){
     // Data principal do movimento
     const emDateEl = document.getElementById('emDate');
     initDatePicker(emDateEl);
-    if(emDateEl && emDateEl._fp && emDateEl.value) emDateEl._fp.setDate(emDateEl.value, false);
     // Data voo emissão
     const emDvEl = document.getElementById('emEmDataVoo');
     initDatePicker(emDvEl);
-    if(emDvEl && emDvEl._fp && emDvEl.value) emDvEl._fp.setDate(emDvEl.value, false);
     // Check-in / Check-out hospedagem
     const emCiEl = document.getElementById('emHospCheckin');
     initDatePicker(emCiEl);
-    if(emCiEl && emCiEl._fp && emCiEl.value) emCiEl._fp.setDate(emCiEl.value, false);
   }
 
   if(id==='modalTransfer'){
@@ -5867,9 +5873,9 @@ function openModal(id){
     const pExEl = document.getElementById('pExpiry');
     initDatePicker(pIdEl);
     initDatePicker(pExEl);
-    if(pIdEl && pIdEl._fp && pIdEl.value) pIdEl._fp.setDate(pIdEl.value, false);
-    if(pExEl && pExEl._fp && pExEl.value) pExEl._fp.setDate(pExEl.value, false);
   }
+
+  document.getElementById(id).querySelectorAll('input').forEach(_dpSync);
 }
 function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
 
@@ -6822,7 +6828,7 @@ function cSimularRegistro(){
 
   cPlanos.push(planoData); cMovimentos.push(...novosMovs); cUpdateBadges();
   ['cNome','cCustoMensal','cTotalPts','cCusto','cTotalMilhasAnual','cMeses','cFidelidade'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
-  document.getElementById('cPdf').value=''; document.getElementById('cDate').value=cHoje();
+  document.getElementById('cPdf').value=''; document.getElementById('cDate').value=cHoje(); _dpSync(document.getElementById('cDate'));
   const selProg=document.getElementById('cPrograma'); selProg.value=''; selProg.readOnly=false; selProg.style.opacity=''; selProg.style.cursor='';
   document.getElementById('cParcelasWrap').innerHTML=''; document.getElementById('cParcelasSoma').style.display='none';
   document.getElementById('cParcelasSection').classList.add('hidden');
@@ -7293,6 +7299,7 @@ function cAbrirEditModal(planoId){
   document.getElementById('ceClube').value=p.programaId||'';
   document.getElementById('ceNome').value=p.nome||'';
   document.getElementById('ceDate').value=p.inicio||'';
+  _dpSync(document.getElementById('ceDate'));
   document.getElementById('ceFidelidade').value=p.fidelidade||'';
   const isMensal=p.modalidade==='mensal';
   document.getElementById('ceBoxMensal').style.display=isMensal?'':'none';
@@ -7735,7 +7742,7 @@ function vencInitDatepickers(){
       disableMobile:true,
       appendTo:document.body,
       position:'auto',
-      defaultDate:el.dataset.isodate||null,
+      defaultDate:el.dataset.isodate?_parseDataLocal(el.dataset.isodate):null,
       onChange(sel,dateStr,inst){
         // converter d/m/Y → YYYY-MM-DD
         if(sel[0]){
