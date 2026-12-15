@@ -5332,7 +5332,7 @@ function importData(){
   try{
     const p=JSON.parse(document.getElementById('importJson').value.trim());
     if(!p.programs) throw new Error();
-    db=p; if(!db.airlines) db.airlines=[...CIAS_PRESET];
+    db=p; ensureDBDefaults(); _runningCache.clear(); _migrateDB({noSave:true});
     saveDB(); selProg=db.programs[0]?.id||null;
     closeModal('modalImport'); render(); renderRoutes();
   }catch(e){alert('JSON inválido.');}
