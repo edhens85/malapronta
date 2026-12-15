@@ -2767,6 +2767,11 @@ function computeRunning(progId){  if(_runningCache.has(progId)) return _runningC
 function _movCalculado(m){
   return computeRunning(m.programId).find(r=>r.id===m.id)||m;
 }
+// Valor em R$ exibido: transferência recebida herda o custo atual do envio na origem
+function _valorDoMov(m){
+  if(m.type==='transferencia_recebida'&&m.linkedSrcMovId&&!m.pendente) return _movCalculado(m)._effectiveValue??m.value??0;
+  return m.value||0;
+}
 // CPM vigente quando o débito aconteceu (não o CPM atual do programa)
 function _cpmNaDataDoMov(movId, fallback){
   const m=db.movements.find(x=>x.id===movId); if(!m) return fallback;
@@ -4746,7 +4751,8 @@ function openEditMov(id){
   const epEl=document.getElementById('emPoints');
   epEl.value=m.points?parseInt(m.points,10).toLocaleString('pt-BR'):'';
   const evEl=document.getElementById('emValue');
-  evEl.value=m.value?(m.value).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+  const _val=_valorDoMov(m);
+  evEl.value=_val?_val.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
   document.getElementById('emObs').value=m.obs||'';
   document.getElementById('emLink').value=m.link||'';
   setAnexoUI('em', m.link||'', m._linkName||'');
@@ -4831,11 +4837,17 @@ function updateMovement(){
       : parsePts(document.getElementById('emPoints'));
   const date=document.getElementById('emDate').value;
   if(!date||!pts){alert('Preencha data e '+(isEmissao?'milhas usadas':isHosp?'pontos usados':'pontos')+'.');return;}
+  const _valorAntes=_valorDoMov(m);
   m.type=type;
   m.date=date;
   m.points=pts;
   // tipos sem valor não herdam o R$ digitado antes da troca de tipo
   m.value=MOV_HAS_VALUE.has(type)?parseMoney(document.getElementById('emValue')):0;
+  // R$ digitado numa transferência recebida: a diferença para o custo herdado vira valor extra
+  if(type==='transferencia_recebida'&&m.linkedSrcMovId&&Math.abs(m.value-_valorAntes)>=0.005){
+    const src=computeRunning(m.fromProgramId).find(r=>r.id===m.linkedSrcMovId);
+    if(src&&src._resgateCost!=null) m._extraVal=m.value-src._resgateCost;
+  }
   m.obs=document.getElementById('emObs').value.trim();
   m.link=document.getElementById('emLink').value.trim();
   const emLinkName=document.getElementById('emFileName').textContent.replace('Nenhum arquivo','').trim();
@@ -5560,7 +5572,8 @@ function renderRelatorios(){
     const ptsColor=sinal<0?'var(--red)':'var(--green)';
     const cpm=m.resgateCost&&pts?(m.resgateCost/(pts/1000)):0;
     const cpmStr=cpm>0?'R$ '+fmtBRL(cpm):'—';
-    const valStr=m.value?'R$ '+fmtBRL(m.value):(m.hospValor?'R$ '+fmtBRL(m.hospValor):'—');
+    const val=_valorDoMov(m);
+    const valStr=val?'R$ '+fmtBRL(val):(m.hospValor?'R$ '+fmtBRL(m.hospValor):'—');
     // detalhes extras
     let det='';
     if(m.type==='emissao_passagem'){ det=[m.emCia,m.emTrecho,m.emCabine].filter(Boolean).join(' · '); }
@@ -5594,7 +5607,7 @@ function exportRelatoriosCSV(){
   const header=['Data','Programa','Tipo','Pontos/Milhas','Valor R$','Obs'];
   const rows=movs.map(m=>{
     const p=db.programs.find(x=>x.id===m.programId)||{name:'?'};
-    return [m.date||'',p.name,MOV_LABELS[m.type]||m.type,m.points||0,m.value||m.hospValor||'',(m.obs||'').replace(/"/g,'""')];
+    return [m.date||'',p.name,MOV_LABELS[m.type]||m.type,m.points||0,_valorDoMov(m)||m.hospValor||'',(m.obs||'').replace(/"/g,'""')];
   });
   const csv=[header,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
@@ -5739,7 +5752,7 @@ function exportCSV(){
     const custo = m.type==='emissao_passagem'?(m.resgateCost||0):0;
     return [
       p.name, TYPE_LABELS[p.type]||p.type, m.date||'',
-      MOV_LABELS[m.type]||m.type, pts, m.value||0, s,
+      MOV_LABELS[m.type]||m.type, pts, _valorDoMov(m), s,
       m.type==='emissao_passagem'?custo:'',
       m.emTaxas||'', m.emMercado||'',
       m.emTrecho||'', m.emCabine||'', (m.obs||'').replace(/"/g,'""')
