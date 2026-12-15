@@ -5521,24 +5521,12 @@ function openSimulador(){
 // ═══════════════════════════════════════════════
 //  RELATÓRIOS — todos os movimentos
 // ═══════════════════════════════════════════════
-function renderRelatorios(){
-  // Popular filtro de programas
-  const progSel=document.getElementById('relProgFilter');
-  const typeSel=document.getElementById('relTypeFilter');
-  if(progSel && progSel.options.length<=1){
-    db.programs.forEach(p=>{
-      const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; progSel.appendChild(o);
-    });
-  }
-  if(typeSel && typeSel.options.length<=1){
-    Object.entries(MOV_LABELS).forEach(([k,v])=>{
-      const o=document.createElement('option'); o.value=k; o.textContent=v; typeSel.appendChild(o);
-    });
-  }
-  const progFilter=progSel?progSel.value:'';
-  const typeFilter=typeSel?typeSel.value:'';
+// Movimentos conforme os filtros da tela de relatórios (usado na tabela e no CSV)
+function _movsRelatorio(){
+  const progFilter=document.getElementById('relProgFilter')?.value||'';
+  const typeFilter=document.getElementById('relTypeFilter')?.value||'';
   const q=(document.getElementById('relSearch')?.value||'').toLowerCase().trim();
-  let movs=[...( db.movements||[])];
+  let movs=[...(db.movements||[])];
   if(progFilter) movs=movs.filter(m=>m.programId===progFilter);
   if(typeFilter) movs=movs.filter(m=>m.type===typeFilter);
   if(q) movs=movs.filter(m=>{
@@ -5550,7 +5538,26 @@ function renderRelatorios(){
     const type=(MOV_LABELS[m.type]||m.type).toLowerCase();
     return p.name.toLowerCase().includes(q)||obs.includes(q)||trecho.includes(q)||hotel.includes(q)||dest.includes(q)||type.includes(q)||(m.date||'').includes(q);
   });
-  movs.sort((a,b)=>(a.date<b.date?1:-1));
+  return movs.sort((a,b)=>(a.date<b.date?1:-1));
+}
+function renderRelatorios(){
+  // Popular filtro de programas
+  const progSel=document.getElementById('relProgFilter');
+  const typeSel=document.getElementById('relTypeFilter');
+  if(progSel){
+    const saved=progSel.value;
+    while(progSel.options.length>1) progSel.remove(1);
+    db.programs.forEach(p=>{
+      const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; progSel.appendChild(o);
+    });
+    progSel.value=db.programs.some(p=>p.id===saved)?saved:'';
+  }
+  if(typeSel && typeSel.options.length<=1){
+    Object.entries(MOV_LABELS).forEach(([k,v])=>{
+      const o=document.createElement('option'); o.value=k; o.textContent=v; typeSel.appendChild(o);
+    });
+  }
+  const movs=_movsRelatorio();
   const tbody=document.getElementById('relTbody');
   const empty=document.getElementById('relEmpty');
   const wrap=document.getElementById('relWrap');
@@ -5593,17 +5600,7 @@ function renderRelatorios(){
   }).join('');
 }
 function exportRelatoriosCSV(){
-  const progFilter=document.getElementById('relProgFilter')?.value||'';
-  const typeFilter=document.getElementById('relTypeFilter')?.value||'';
-  const q=(document.getElementById('relSearch')?.value||'').toLowerCase().trim();
-  let movs=[...(db.movements||[])];
-  if(progFilter) movs=movs.filter(m=>m.programId===progFilter);
-  if(typeFilter) movs=movs.filter(m=>m.type===typeFilter);
-  if(q) movs=movs.filter(m=>{
-    const p=db.programs.find(x=>x.id===m.programId)||{name:''};
-    return p.name.toLowerCase().includes(q)||(m.obs||'').toLowerCase().includes(q)||(m.date||'').includes(q);
-  });
-  movs.sort((a,b)=>(a.date<b.date?1:-1));
+  const movs=_movsRelatorio();
   const header=['Data','Programa','Tipo','Pontos/Milhas','Valor R$','Obs'];
   const rows=movs.map(m=>{
     const p=db.programs.find(x=>x.id===m.programId)||{name:'?'};
