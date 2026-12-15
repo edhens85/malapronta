@@ -6831,8 +6831,8 @@ function cSimularRegistro(){
   }
 
   cPlanos.push(planoData); cMovimentos.push(...novosMovs); cUpdateBadges();
-  ['cNome','cCustoMensal','cTotalPts','cCusto','cTotalMilhasAnual','cMeses','cFidelidade'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
-  document.getElementById('cPdf').value=''; document.getElementById('cDate').value=cHoje(); _dpSync(document.getElementById('cDate'));
+  ['cNome','cCustoMensal','cTotalPts','cCusto','cTotalMilhasAnual','cMeses','cFidelidade','cPdfNome'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('cPdf').value=''; document.getElementById('cPdfInfo').style.display='none'; document.getElementById('cDate').value=cHoje(); _dpSync(document.getElementById('cDate'));
   const selProg=document.getElementById('cPrograma'); selProg.value=''; selProg.readOnly=false; selProg.style.opacity=''; selProg.style.cursor='';
   document.getElementById('cParcelasWrap').innerHTML=''; document.getElementById('cParcelasSoma').style.display='none';
   document.getElementById('cParcelasSection').classList.add('hidden');
