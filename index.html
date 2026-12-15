@@ -3309,7 +3309,7 @@ function renderDashboard(){
       const urgent = diff <= 30;
       html += `<div class="dash-alert${urgent?' dash-alert-urgent':''}" onclick="selectProg('${p.id}')">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span><strong>${esc(p.name)}</strong>: milhas vencem em ${diff===0?'hoje':diff===1?'1 dia':`${diff} dias`} (${_expiracaoPrograma(p)})</span>
+        <span><strong>${esc(p.name)}</strong>: milhas vencem ${diff===0?'hoje':diff===1?'em 1 dia':`em ${diff} dias`} (${fmtDate(_expiracaoPrograma(p))})</span>
       </div>`;
     }
     html += `</div>`;
@@ -3326,7 +3326,7 @@ function renderDashboard(){
       const d = new Date(_exp+'T00:00:00');
       const diff = Math.round((d-today)/(1000*60*60*24));
       if(diff >= 0 && diff <= 90){
-        expiryBadge = `<div style="font-size:.65rem;color:${diff<=30?'var(--red)':'var(--yellow,#e0b03a)'};margin-top:3px;font-weight:600">⏱ Vence em ${diff===0?'hoje':diff===1?'1 dia':diff+' dias'}</div>`;
+        expiryBadge = `<div style="font-size:.65rem;color:${diff<=30?'var(--red)':'var(--yellow,#e0b03a)'};margin-top:3px;font-weight:600">⏱ Vence ${diff===0?'hoje':diff===1?'em 1 dia':'em '+diff+' dias'}</div>`;
       }
     }
     html += `<div class="prog-card" data-pid="${p.id}" onclick="selectProg('${p.id}')" style="border-color:${p.color}">
@@ -6958,8 +6958,8 @@ function cRenderPlanos(){
       `<div style="font-size:.75rem;color:var(--text-muted)">${fmtNum(milhasConf)} milhas confirmadas${milhasPend?` · <span style="color:var(--gold)">+${fmtNum(milhasPend)} pendente</span>`:''}</div>`;
     const chainSection=(planoAnterior||planoSuccessor)?`
       <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:4px">
-        ${planoAnterior?`<div style="font-size:.72rem;color:var(--text-dim)">↑ Upgrade de <b style="color:var(--blue)">${planoAnterior.nome}</b> em ${p.inicio}</div>`:''}
-        ${planoSuccessor?`<div style="font-size:.72rem;color:var(--text-dim)">→ Substituído por <b style="color:var(--blue)">${planoSuccessor.nome}</b> em ${planoSuccessor.inicio}</div>`:''}
+        ${planoAnterior?`<div style="font-size:.72rem;color:var(--text-dim)">↑ Upgrade de <b style="color:var(--blue)">${planoAnterior.nome}</b> em ${fmtDate(p.inicio)}</div>`:''}
+        ${planoSuccessor?`<div style="font-size:.72rem;color:var(--text-dim)">→ Substituído por <b style="color:var(--blue)">${planoSuccessor.nome}</b> em ${fmtDate(planoSuccessor.inicio)}</div>`:''}
       </div>`:'';
     const badgeClass=isAtivo?(isUpgrade?'badge-upgrade':'badge-ativo'):'badge-encerrado';
     const badgeText=isAtivo?(isUpgrade?'Ativo (upgrade)':'Ativo'):(p.upgradeParaId?'Substituído':'Encerrado');
@@ -6979,7 +6979,7 @@ function cRenderPlanos(){
       </div>
       ${p.programaId||p.programa?`<div style="font-size:.8rem;font-weight:600;color:var(--text-dim);margin-top:-4px">${p.nome}</div>`:''}
       <div style="font-size:.72rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px">
-        ${p.modalidade==='mensal'?'Mensal':'Anual'} · desde ${p.inicio}${p.fidelidade?` · fid. ${p.fidelidade}m`:''}
+        ${p.modalidade==='mensal'?'Mensal':'Anual'} · desde ${fmtDate(p.inicio)}${p.fidelidade?` · fid. ${p.fidelidade}m`:''}
       </div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem">
         <span style="color:var(--text-dim)">🏆 <b style="color:var(--text)">${infoMilhas}</b></span>
