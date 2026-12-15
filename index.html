@@ -5924,6 +5924,7 @@ function addQuickPts(n){
   const cur=parsePts(el)||0;
   el.value=(cur+n).toLocaleString('pt-BR');
   calcResgate();
+  calcCompraBonus();
 }
 function maskPts(el){
   let raw = el.value.replace(/\D/g,'');
