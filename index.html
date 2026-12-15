@@ -5624,7 +5624,9 @@ function simCalc(){
   const toStats=computeStats(toId);
   const ptsTo=Math.floor(pts*ratio);
   const custoOrig=(pts/1000)*fromStats.cpm;
-  const novoCpm=toStats.invest>0?(((toStats.invest+custoOrig)/(toStats.balance+ptsTo))*1000):custoOrig/(ptsTo/1000||1);
+  // o saldo do destino entra na média mesmo quando tem custo zero
+  const saldoFinal=toStats.balance+ptsTo;
+  const novoCpm=saldoFinal>0?((toStats.invest+custoOrig)/saldoFinal)*1000:0;
   res.innerHTML=`
     <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
       <div><div style="color:var(--text-muted);font-size:.7rem">Pontos origem (saem)</div><div style="font-weight:700;color:var(--red)">${fmt(pts)}</div></div>
