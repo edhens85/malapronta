@@ -6794,6 +6794,8 @@ function cSimularRegistro(){
   if(!nome){ alert('Informe o nome do plano.'); return; }
   const grupoId=cUid(), planoId=cUid();
   const inicio=document.getElementById('cDate').value;
+  // sem data, o laço das parcelas mensais nunca terminava e o anual gravava "NaN-NaN-NaN"
+  if(!inicio){ alert('Informe a data de início.'); return; }
   let novosMovs=[];
   const programaId=document.getElementById('cPrograma').value||null;
   const programaNome=programaId?(db.programs.find(p=>p.id===programaId)?.name||''):'';
@@ -7448,7 +7450,7 @@ function cSalvarEdicao(){
   p.programaId=ceProgId;
   p.programa=(ceProgId?(db.programs.find(x=>x.id===ceProgId)?.name||''):'');
   p.nome=nome;
-  p.inicio=document.getElementById('ceDate').value;
+  p.inicio=document.getElementById('ceDate').value||p.inicio;
   p.fidelidade=parseInt(document.getElementById('ceFidelidade').value)||0;
   if(p.modalidade==='mensal'){
     const custo=parseMoney(document.getElementById('ceCustoMensal')); const pts=parsePts(document.getElementById('ceMilhasMes'));
