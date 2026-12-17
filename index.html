@@ -4734,12 +4734,25 @@ function _clubeRevertIfLinked(movId){
     }
   }catch(e){}
 }
+// Transferência enviada: oferece excluir junto o recebimento e o bônus criados no destino
+function _idsParaExcluir(movId){
+  const mv=db.movements.find(m=>m.id===movId);
+  const ids=new Set([movId]);
+  if(mv&&mv.type==='transferencia_enviada'){
+    const par=db.movements.filter(m=>(m.type==='transferencia_recebida'&&m.linkedSrcMovId===mv.id)
+      ||(m.type==='bonus_transferencia'&&m.fromProgramId===mv.programId&&m._ts===mv._ts+2));
+    const destino=db.programs.find(p=>p.id===par[0]?.programId)?.name||'destino';
+    if(par.length&&confirm(`Excluir também o que entrou em ${destino} por esta transferência (recebimento e bônus)?\n\nOK: exclui os dois lados.\nCancelar: exclui só o envio.`)) par.forEach(m=>ids.add(m.id));
+  }
+  return ids;
+}
 function deleteMovDirect(id, triggerEl){
   const pop = document.getElementById('deletePopover');
   const confirmBtn = document.getElementById('deletePopoverConfirm');
   confirmBtn.onclick = ()=>{
     _clubeRevertIfLinked(id);
-    db.movements = db.movements.filter(m=>m.id!==id);
+    const ids=_idsParaExcluir(id);
+    db.movements = db.movements.filter(m=>!ids.has(m.id));
     saveDB(); render();
     closeDeletePopover();
   };
@@ -4918,7 +4931,8 @@ function updateMovement(){
 function deleteMovement(){
   if(!confirm('Excluir este movimento?')) return;
   _clubeRevertIfLinked(editMovId);
-  db.movements=db.movements.filter(m=>m.id!==editMovId);
+  const ids=_idsParaExcluir(editMovId);
+  db.movements=db.movements.filter(m=>!ids.has(m.id));
   saveDB(); closeModal('modalEditMov'); render();
 }
 
