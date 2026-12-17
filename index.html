@@ -3598,6 +3598,7 @@ function renderSummary(){
       const custo=(m.resgateCost!=null?m.resgateCost:(m._resgateCost||0))+(m.emTaxas||0);
       const mkt=m.emMercado||0;
       const res=mkt-custo;
+      if(!mkt) return; // sem preço informado não entra em Economia/Resultado
       if((m.emBenef||'propria')==='propria'){ gEco+=res; gHasEco=true; }
       else { gRes+=res; gHasRes=true; }
     });
@@ -5398,7 +5399,7 @@ function renderEmissoes(){
     const taxas=m.emTaxas||0;
     const total=custo+taxas;
     const mkt=m.emMercado||0;
-    const res=mkt>0||total>0?mkt-total:null;
+    const res=mkt>0?mkt-total:null; // sem preço de mercado/venda não há resultado
     totMilhas+=(m.points||0); totCusto+=custo; totTaxas+=taxas; totTotal+=total; totMkt+=mkt; if(res!=null)totRes+=res;
     const resStyle=res!=null?(res>=0?'color:#4ade80':'color:var(--red)'):'';
     const isVenda=(m.emBenef||'propria')==='terceiro';
@@ -5446,7 +5447,7 @@ function exportEmissoesCSV(){
   const header=['Data','Programa','CIA','Data voo','Trecho','Cabine','Milhas','Custo R$','Taxas R$','Total R$','Mercado R$','Resultado R$','Observação'];
   const rows=movs.map(m=>{
     const p=db.programs.find(x=>x.id===m.programId)||{name:'?'};
-    const custo=m.resgateCost||0, taxas=m.emTaxas||0, total=custo+taxas, mkt=m.emMercado||0, res=mkt-total;
+    const custo=m.resgateCost||0, taxas=m.emTaxas||0, total=custo+taxas, mkt=m.emMercado||0, res=mkt>0?mkt-total:'';
     return [m.date||'',p.name,m.emCia||'',m.emDataVoo||'',m.emTrecho||'',m.emCabine||'',m.points||0,custo,taxas,total,mkt,res,(m.obs||'').replace(/"/g,'""')];
   });
   const csv=[header,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
@@ -5463,6 +5464,7 @@ function exportEmissoesPDF(){
     const p=db.programs.find(x=>x.id===m.programId)||{name:'?'};
     const custo=m.resgateCost||0, taxas=m.emTaxas||0, total=custo+taxas, mkt=m.emMercado||0, res=mkt-total;
     const resColor=res>=0?'#22c55e':'#ef4444';
+    const resTxt=mkt>0?'R$ '+fmtBRL(res):'—';
     return `<tr>
       <td>${m.date||''}</td>
       <td>${esc(p.name)}</td>
@@ -5475,19 +5477,20 @@ function exportEmissoesPDF(){
       <td style="text-align:right">R$ ${fmtBRL(taxas)}</td>
       <td style="text-align:right">R$ ${fmtBRL(total)}</td>
       <td style="text-align:right">R$ ${fmtBRL(mkt)}</td>
-      <td style="text-align:right;color:${resColor};font-weight:600">R$ ${fmtBRL(res)}</td>
+      <td style="text-align:right;color:${resColor};font-weight:600">${resTxt}</td>
       <td>${esc(m.obs||'')}</td>
     </tr>`;
   }).join('');
   // totais
-  let totMilhas=0,totCusto=0,totTaxas=0,totMkt=0;
+  let totMilhas=0,totCusto=0,totTaxas=0,totMkt=0,totRes=0;
   movs.forEach(m=>{
+    if(m.emMercado>0) totRes+=m.emMercado-((m.resgateCost||0)+(m.emTaxas||0));
     totMilhas+=Math.abs(m.points||0);
     totCusto+=(m.resgateCost||0);
     totTaxas+=(m.emTaxas||0);
     totMkt+=(m.emMercado||0);
   });
-  const totTotal=totCusto+totTaxas, totRes=totMkt-totTotal;
+  const totTotal=totCusto+totTaxas;
   const progName=progFilter?(db.programs.find(p=>p.id===progFilter)||{name:''}).name:'Todos os programas';
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8">
   <title>Relatório de Emissões — ${progName}</title>
