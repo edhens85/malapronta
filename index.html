@@ -7608,14 +7608,9 @@ function renderVencimentos(){
   const today=new Date(); today.setHours(0,0,0,0);
   const progs=db.programs||[];
 
-  // Calcular saldo atual por programa (exclui movimentos pendentes, igual ao computeRunning)
+  // Mesmo saldo da carteira e da tela do programa
   const saldos={};
-  (db.movements||[]).forEach(m=>{
-    if(m.pendente) return;
-    if(!saldos[m.programId]) saldos[m.programId]=0;
-    if(typeof MOV_CREDIT!=='undefined'&&MOV_CREDIT.has(m.type)) saldos[m.programId]+=m.points||0;
-    else if(typeof MOV_DEBIT!=='undefined'&&MOV_DEBIT.has(m.type)) saldos[m.programId]-=m.points||0;
-  });
+  progs.forEach(p=>{ saldos[p.id]=computeStats(p.id).balance; });
 
   // KPIs — saldo de pontos por janela de vencimento
   let pts30=0, pts90=0, ptsSemData=0;
