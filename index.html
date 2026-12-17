@@ -2716,23 +2716,53 @@ function getMovsSorted(progId){
 }
 
 const _runningCache = new Map();
-function computeRunning(progId){  if(_runningCache.has(progId)) return _runningCache.get(progId);  _runningCache.set(progId,[]);// anti-recursão: retorna vazio se circular
-  const movs = getMovsSorted(progId);
-  let bal=0, invest=0;
-  const result = movs.map(m=>{
-    // Movimentos pendentes não entram no saldo
-    if(m.pendente){
-      const cpm0 = bal>0?(invest/bal)*1000:0;
-      return {...m, _bal:bal, _invest:invest, _cpm:cpm0, _resgateCost:null};
+// Calcula todos os programas numa única passada cronológica: o recebimento de uma transferência
+// precisa do custo do envio já calculado, mesmo com transferências nos dois sentidos (A→B e B→A)
+function computeRunning(progId){
+  if(!_runningCache.has(progId)){
+    _calcularTodos();
+    if(!_runningCache.has(progId)) _runningCache.set(progId,[]);
+  }
+  return _runningCache.get(progId);
+}
+function _calcularTodos(){
+  _runningCache.clear();
+  const filas=[...new Set(db.movements.map(m=>m.programId))]
+    .map(id=>({id, movs:getMovsSorted(id), i:0, bal:0, invest:0, rows:[]}));
+  const porCalcular=new Set(db.movements.map(m=>m.id));
+  const enviados=new Map(); // id do débito → custo removido
+  const antes=(a,b)=>a.date.localeCompare(b.date)||(a._ts||0)-(b._ts||0);
+  const esperaEnvio=m=>m.type==='transferencia_recebida'&&!m.pendente&&porCalcular.has(m.linkedSrcMovId);
+  for(let n=db.movements.length;n>0;n--){
+    let fila=null, forcada=null;
+    for(const f of filas){
+      const m=f.movs[f.i]; if(!m) continue;
+      if(!forcada||antes(m,forcada.movs[forcada.i])<0) forcada=f;
+      if(!esperaEnvio(m)&&(!fila||antes(m,fila.movs[fila.i])<0)) fila=f;
     }
+    fila=fila||forcada; // datas editadas podem criar ciclo: usa o valor salvo no recebimento
+    if(!fila) break;
+    const m=fila.movs[fila.i++];
+    const row=_linhaCalculada(m, fila, enviados);
+    fila.rows.push(row);
+    porCalcular.delete(m.id);
+    if(row._resgateCost!=null) enviados.set(m.id,row._resgateCost);
+  }
+  filas.forEach(f=>_runningCache.set(f.id,f.rows));
+}
+function _linhaCalculada(m, fila, enviados){
+  // Movimentos pendentes não entram no saldo
+  if(m.pendente){
+    const cpm0 = fila.bal>0?(fila.invest/fila.bal)*1000:0;
+    return {...m, _bal:fila.bal, _invest:fila.invest, _cpm:cpm0, _resgateCost:null};
+  }
+    let {bal, invest} = fila;
     const balBefore = bal;
     const investBefore = invest;
     // Para transferencia_recebida com linkedSrcMovId: lê o _resgateCost do mov de envio na origem
     let effectiveValue = m.value||0;
-    if(m.type==='transferencia_recebida' && m.linkedSrcMovId && m.fromProgramId){
-      const srcRows = computeRunning(m.fromProgramId);
-      const srcMov = srcRows.find(r=>r.id===m.linkedSrcMovId);
-      if(srcMov && srcMov._resgateCost!=null) effectiveValue = srcMov._resgateCost + (m._extraVal||0);
+    if(m.type==='transferencia_recebida' && m.linkedSrcMovId && enviados.has(m.linkedSrcMovId)){
+      effectiveValue = enviados.get(m.linkedSrcMovId) + (m._extraVal||0);
     }
     if(MOV_CREDIT.has(m.type)){
       bal += m.points;
@@ -2757,10 +2787,8 @@ function computeRunning(progId){  if(_runningCache.has(progId)) return _runningC
     const movCpm = MOV_CREDIT.has(m.type) && m.points>0 && effectiveValue>0
       ? (effectiveValue/m.points)*1000
       : MOV_DEBIT.has(m.type) ? (resgateCost!=null && m.points>0 ? (resgateCost/m.points)*1000 : null) : null;
+    fila.bal=bal; fila.invest=invest;
     return {...m, _bal:Math.max(0,bal), _invest:Math.max(0,invest), _cpm:cpm, _movCpm:movCpm, _resgateCost:resgateCost, _effectiveValue:effectiveValue};
-  });
-  _runningCache.set(progId, result);
-  return result;
 }
 
 // Versão calculada (saldo/custo) de um movimento bruto de db.movements
