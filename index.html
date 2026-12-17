@@ -6596,15 +6596,21 @@ function parseMoney(el){ return parseFloat((el?.value||'').replace(/\./g,'').rep
 function fmtNum(n){ return n.toLocaleString('pt-BR'); }
 
 // ——— Toast ———
-let _cToastUndo=null;
+let _cToastTimer=null;
 function cToast(msg,dur=2500,undoFn=null){
-  _cToastUndo=undoFn;
   const el=document.getElementById('cToast');
-  el.innerHTML=undoFn
-    ? msg+' <button onclick="_cToastUndo&&_cToastUndo()" style="margin-left:10px;background:none;border:none;color:var(--gold);font-weight:700;cursor:pointer;font-size:.82rem;font-family:inherit">↩ Desfazer</button>'
-    : msg;
+  el.innerHTML=msg;
+  if(undoFn){
+    // listener direto: onclick no HTML não enxerga funções internas deste módulo
+    const btn=document.createElement('button');
+    btn.type='button'; btn.textContent='↩ Desfazer';
+    btn.style.cssText='margin-left:10px;background:none;border:none;color:var(--gold);font-weight:700;cursor:pointer;font-size:.82rem;font-family:inherit';
+    btn.onclick=()=>{ btn.onclick=null; undoFn(); };
+    el.append(' ',btn);
+  }
   el.classList.add('show');
-  setTimeout(()=>{ el.classList.remove('show'); _cToastUndo=null; },dur);
+  clearTimeout(_cToastTimer); // o aviso anterior não pode esconder este
+  _cToastTimer=setTimeout(()=>{ el.classList.remove('show'); el.querySelector('button')?.remove(); },dur);
 }
 
 // ——— Tabs ———
