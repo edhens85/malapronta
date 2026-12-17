@@ -2781,7 +2781,8 @@ function _linhaCalculada(m, fila, enviados){
     let resgateCost = null;
     if(MOV_DEBIT.has(m.type)){
       const cpmBefore = balBefore>0 ? (investBefore/balBefore)*1000 : 0;
-      resgateCost = (m.points/1000) * cpmBefore;
+      // não dá para remover mais custo do que existe no saldo
+      resgateCost = (Math.min(m.points, balBefore)/1000) * cpmBefore;
     }
     // CPM do registro específico
     const movCpm = MOV_CREDIT.has(m.type) && m.points>0 && effectiveValue>0
@@ -4636,7 +4637,7 @@ function calcResgate(){
   if((t==='resgate'||t==='expiracao'||t==='ajuste_saida')&&selProg&&pts>0){
     const s=computeStats(selProg);
     const cpmVal=s.cpm;
-    const cost=(pts/1000)*cpmVal;
+    const cost=(Math.min(pts,s.balance)/1000)*cpmVal;
     document.getElementById('mResgateCost').textContent=
       `Custo: ${fmt(pts)} ${unit} × R$ ${fmtBRL(cpmVal)}/milheiro = R$ ${fmtBRL(cost)}`;
   }
@@ -4689,7 +4690,7 @@ function saveMovement(){
   let resgateCost=null;
   if(MOV_DEBIT.has(type)&&type!=='transferencia_enviada'){
     const s=computeStats(selProg);
-    resgateCost=(pts/1000)*s.cpm;
+    resgateCost=(Math.min(pts,s.balance)/1000)*s.cpm;
   }
   const mov={id:uid(),programId:selProg,type,date,points:pts,value:val,obs,link,_linkName:linkName||undefined,resgateCost,_ts:Date.now()};
   if(isHosp){
@@ -4962,7 +4963,7 @@ function calcTransfer(){
   const srcStats=computeStats(selProg);
   const cpmSrc=srcStats.cpm;
   // cost inherited proportional to points sent
-  const costHerdado=(pts/1000)*cpmSrc;
+  const costHerdado=(Math.min(pts,srcStats.balance)/1000)*cpmSrc;
   // base points generated at destination
   const base=Math.floor(pts*(pt/pf));
   const extraBase=Math.floor(extraPts*(pt/pf));
@@ -4996,7 +4997,7 @@ function saveTransfer(){
   const obs=document.getElementById('tObs').value.trim();
   if(!pts||!date||!toId){alert('Preencha todos os campos obrigatórios.');return;}
   const srcStats=computeStats(selProg);
-  const costHerdado=(pts/1000)*srcStats.cpm;
+  const costHerdado=(Math.min(pts,srcStats.balance)/1000)*srcStats.cpm;
   const base=Math.floor(pts*(pt/pf));
   const extraBase=Math.floor(extraPts*(pt/pf));
   const totalBase=base+extraBase;
