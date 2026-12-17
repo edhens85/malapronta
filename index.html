@@ -4786,6 +4786,11 @@ function openEditMov(id){
   document.getElementById('emObs').value=m.obs||'';
   document.getElementById('emLink').value=m.link||'';
   setAnexoUI('em', m.link||'', m._linkName||'');
+  // limpa o que sobrou do último movimento editado (aparece ao trocar o tipo)
+  ['emEmMilhas','emEmTaxas','emEmMercado','emEmTrecho','emEmCabine','emEmCia','emEmDataVoo','emEmCusto','emEmResultado',
+   'emHotel','emHospCheckin','emHospNoites','emHospPontos','emHospValor','emHospCpp','emHospCusto','emHospResultado']
+    .forEach(f=>{ const el=document.getElementById(f); if(el){ el.value=''; el.style.background=''; el.style.color=''; if(el._fp) el._fp.clear(); } });
+  setEmBenef('em','propria');
   // Emissão de passagem
   if(m.type==='emissao_passagem'){
     document.getElementById('emEmMilhas').value=m.points?parseInt(m.points,10).toLocaleString('pt-BR'):'';
