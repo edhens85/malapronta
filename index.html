@@ -2756,40 +2756,40 @@ function _linhaCalculada(m, fila, enviados){
     const cpm0 = fila.bal>0?(fila.invest/fila.bal)*1000:0;
     return {...m, _bal:fila.bal, _invest:fila.invest, _cpm:cpm0, _resgateCost:null};
   }
-    let {bal, invest} = fila;
-    const balBefore = bal;
-    const investBefore = invest;
-    // Para transferencia_recebida com linkedSrcMovId: lê o _resgateCost do mov de envio na origem
-    let effectiveValue = m.value||0;
-    if(m.type==='transferencia_recebida' && m.linkedSrcMovId && enviados.has(m.linkedSrcMovId)){
-      effectiveValue = enviados.get(m.linkedSrcMovId) + (m._extraVal||0);
-    }
-    if(MOV_CREDIT.has(m.type)){
-      bal += m.points;
-      invest += effectiveValue;
-    } else if(MOV_DEBIT.has(m.type)){
-      // proportional debit: remove cost proportional to points removed
-      const cpm = bal>0 ? invest/bal : 0;
-      const costRemoved = cpm * m.points;
-      bal -= m.points;
-      invest -= costRemoved;
-      if(invest<0) invest=0;
-      if(bal<0) bal=0;
-    }
-    const cpm = bal>0 ? (invest/bal)*1000 : 0;
-    // cost of this specific movement if it's a debit
-    let resgateCost = null;
-    if(MOV_DEBIT.has(m.type)){
-      const cpmBefore = balBefore>0 ? (investBefore/balBefore)*1000 : 0;
-      // não dá para remover mais custo do que existe no saldo
-      resgateCost = (Math.min(m.points, balBefore)/1000) * cpmBefore;
-    }
-    // CPM do registro específico
-    const movCpm = MOV_CREDIT.has(m.type) && m.points>0 && effectiveValue>0
-      ? (effectiveValue/m.points)*1000
-      : MOV_DEBIT.has(m.type) ? (resgateCost!=null && m.points>0 ? (resgateCost/m.points)*1000 : null) : null;
-    fila.bal=bal; fila.invest=invest;
-    return {...m, _bal:Math.max(0,bal), _invest:Math.max(0,invest), _cpm:cpm, _movCpm:movCpm, _resgateCost:resgateCost, _effectiveValue:effectiveValue};
+  let {bal, invest} = fila;
+  const balBefore = bal;
+  const investBefore = invest;
+  // Para transferencia_recebida com linkedSrcMovId: lê o _resgateCost do mov de envio na origem
+  let effectiveValue = m.value||0;
+  if(m.type==='transferencia_recebida' && m.linkedSrcMovId && enviados.has(m.linkedSrcMovId)){
+    effectiveValue = enviados.get(m.linkedSrcMovId) + (m._extraVal||0);
+  }
+  if(MOV_CREDIT.has(m.type)){
+    bal += m.points;
+    invest += effectiveValue;
+  } else if(MOV_DEBIT.has(m.type)){
+    // proportional debit: remove cost proportional to points removed
+    const cpm = bal>0 ? invest/bal : 0;
+    const costRemoved = cpm * m.points;
+    bal -= m.points;
+    invest -= costRemoved;
+    if(invest<0) invest=0;
+    if(bal<0) bal=0;
+  }
+  const cpm = bal>0 ? (invest/bal)*1000 : 0;
+  // cost of this specific movement if it's a debit
+  let resgateCost = null;
+  if(MOV_DEBIT.has(m.type)){
+    const cpmBefore = balBefore>0 ? (investBefore/balBefore)*1000 : 0;
+    // não dá para remover mais custo do que existe no saldo
+    resgateCost = (Math.min(m.points, balBefore)/1000) * cpmBefore;
+  }
+  // CPM do registro específico
+  const movCpm = MOV_CREDIT.has(m.type) && m.points>0 && effectiveValue>0
+    ? (effectiveValue/m.points)*1000
+    : MOV_DEBIT.has(m.type) ? (resgateCost!=null && m.points>0 ? (resgateCost/m.points)*1000 : null) : null;
+  fila.bal=bal; fila.invest=invest;
+  return {...m, _bal:Math.max(0,bal), _invest:Math.max(0,invest), _cpm:cpm, _movCpm:movCpm, _resgateCost:resgateCost, _effectiveValue:effectiveValue};
 }
 
 // Versão calculada (saldo/custo) de um movimento bruto de db.movements
