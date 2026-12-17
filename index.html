@@ -7498,6 +7498,7 @@ function cSalvarEdicao(){
   const nome=document.getElementById('ceNome').value.trim();
   if(!nome){ alert('Informe o nome do plano.'); return; }
   const ceProgId=document.getElementById('ceClube').value||null;
+  const tinhaPrograma=db.programs.some(x=>x.id===p.programaId);
   p.programaId=ceProgId;
   p.programa=(ceProgId?(db.programs.find(x=>x.id===ceProgId)?.name||''):'');
   p.nome=nome;
@@ -7532,6 +7533,10 @@ function cSalvarEdicao(){
     if(p.programaId&&mov.programId!==p.programaId&&db.programs.some(x=>x.id===p.programaId)){ mov.programId=p.programaId; dbDirty=true; }
   });
   if(dbDirty){ if(typeof _runningCache!=='undefined') _runningCache.clear(); saveDB(); render(); }
+  // plano que ganhou programa agora: lança as parcelas já confirmadas que ficaram sem crédito
+  if(!tinhaPrograma&&db.programs.some(x=>x.id===p.programaId)){
+    cMovimentos.filter(m=>m.planoId===p.id&&m.status==='confirmado').forEach(cCriarMovSistema);
+  }
   cRenderPlanos(); cRenderExtrato(); cUpdateBadges(); cSalvar(); cFecharEditModal(); cToast('Assinatura atualizada!');
 }
 window.cSalvarEdicao=cSalvarEdicao;
