@@ -7253,8 +7253,18 @@ function cCriarMovSistema(cMov){
 
 // Remove movimento do sistema principal gerado pelo clube
 function cRemoverMovSistema(cMovId){
-  if(!db||!db.movements) return;
+  if(!db||!db.movements) return [];
+  const removidos=db.movements.filter(m=>m._clube===cMovId);
   db.movements=db.movements.filter(m=>m._clube!==cMovId);
+  if(typeof saveDB==='function') saveDB();
+  if(typeof render==='function') render();
+  return removidos;
+}
+// Desfazer: devolve o lançamento original (mesma data e id) em vez de criar outro com a data de hoje
+function cRestaurarMovSistema(removidos,cMov){
+  if(!removidos.length) return cCriarMovSistema(cMov);
+  if(db.movements.some(m=>m._clube===cMov.id)) return;
+  db.movements.push(...removidos);
   if(typeof saveDB==='function') saveDB();
   if(typeof render==='function') render();
 }
@@ -7280,13 +7290,13 @@ function cCancelarMov(id){
   const m=cMovimentos.find(x=>x.id===id); if(!m) return;
   const idx=cMovimentos.findIndex(x=>x.id===id);
   const removed={...m};
-  cRemoverMovSistema(id);
+  const movsSistema=cRemoverMovSistema(id);
   cMovimentos=cMovimentos.filter(x=>x.id!==id);
   cRenderExtrato(); cUpdateBadges(); cSalvar();
   cToast('Parcela cancelada e removida do extrato.',4000,()=>{
     if(idx>=0) cMovimentos.splice(idx,0,removed);
     else cMovimentos.push(removed);
-    if(removed.status==='confirmado') cCriarMovSistema(removed);
+    if(removed.status==='confirmado') cRestaurarMovSistema(movsSistema,removed);
     cRenderExtrato(); cUpdateBadges(); cSalvar(); cToast('Revertido.');
   });
 }
@@ -7295,14 +7305,12 @@ window.cCancelarMov=cCancelarMov;
 function cReverterMov(id){
   const m=cMovimentos.find(x=>x.id===id); if(!m) return;
   const prev=m.status;
-  if(prev==='confirmado'){
-    cRemoverMovSistema(id);
-  }
+  const movsSistema=prev==='confirmado'?cRemoverMovSistema(id):[];
   m.status='pendente';
   cRenderExtrato(); cUpdateBadges(); cSalvar();
   cToast('Revertido para pendente.',3000,()=>{
     m.status=prev;
-    if(prev==='confirmado') cCriarMovSistema(m);
+    if(prev==='confirmado') cRestaurarMovSistema(movsSistema,m);
     cRenderExtrato(); cUpdateBadges(); cSalvar(); cToast('Revertido.');
   });
 }
